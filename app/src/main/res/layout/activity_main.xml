@@ -159,7 +159,7 @@
 
                             <FrameLayout
                                 android:id="@+id/banner_container"
-                                android:layout_width="match_parent"
+                                android:layout_width="300dp"
                                 android:layout_height="50dp"
                                 android:visibility="gone" />
                         </LinearLayout>

@@ -1,21 +1,13 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# Release R8: shrinking + optimization + obfuscation.
+# Google Play requires each of these to cover at least 25% of DEX for apps
+# with >= 10 MB uncompressed DEX (enforced 2027-02-15).
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# zMaticoo SDK 2.0.7.3+ already ships narrowed consumer keep rules.
+# Do not add package-wide keeps. They block shrinking and obfuscation:
+#   -keep class com.maticoo.sdk.** { *; }
+#   -keep class com.zmaticoo.sdk.** { *; }
+#   -keep class com.maticooad.sdk.** { *; }
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep line numbers in crash stacks without restoring original source file names.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
