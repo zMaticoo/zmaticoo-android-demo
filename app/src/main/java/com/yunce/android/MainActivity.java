@@ -61,11 +61,11 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     private Button btnInterstitialShow;
     private TextView interstitialStatus;
-    private MaticooIds interstitialAdId;
+    private InterstitialAd interstitialAd;
 
     private Button btnRewardShow;
     private TextView rewardStatus;
-    private MaticooIds rewardAdId;
+    private RewardedVideoAd rewardedVideoAd;
 
     // Native
     private NativeAd nativeAd;
@@ -149,8 +149,8 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         InitConfiguration configuration = new InitConfiguration.Builder()
                 .appKey(YOUR_SDK_KEY)
                 .logLevel(ZmaticooLog.LogLevel.DEVELOP)
-                // Global mute for fullscreen video ads (not Banner/Native). true = muted, false = with sound.
-                // Per-request extra "is_muted" has higher priority than this value.
+                // Applies to interstitial, rewarded, and native. true = muted, false = with sound.
+                // Priority: per-format API > global API > App backend default > Account backend default.
                 .setMuted(false)
                 .build();
 
@@ -232,11 +232,13 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     private void loadInterstitial() {
         showLoadingPopup();
-        InterstitialAd.setAdListener(INTERSTITIAL_AD_UNIT_ID, new InterstitialAdListener() {
+        if (interstitialAd == null) {
+            interstitialAd = new InterstitialAd(INTERSTITIAL_AD_UNIT_ID);
+        }
+        interstitialAd.setListener(new InterstitialAdListener() {
             @Override
             public void onAdLoadSuccess(MaticooIds maticooIds) {
                 logAndToast("Interstitial", "onAdLoadSuccess: " + safeAdId(maticooIds));
-                interstitialAdId = maticooIds;
                 handler.post(() -> {
                     hideLoadingPopup();
                     btnInterstitialShow.setEnabled(true);
@@ -246,7 +248,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             @Override
             public void onAdLoadFailed(MaticooIds maticooIds, ComponentError componentError) {
                 logAndToast("Interstitial", "onAdLoadFailed: " + componentError);
-                interstitialAdId = null;
                 handler.post(() -> {
                     hideLoadingPopup();
                     btnInterstitialShow.setEnabled(false);
@@ -262,7 +263,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             @Override
             public void onAdDisplayFailed(MaticooIds maticooIds, ComponentError componentError) {
                 logAndToast("Interstitial", "onAdDisplayFailed: " + componentError);
-                interstitialAdId = null;
                 handler.post(() -> btnInterstitialShow.setEnabled(false));
             }
 
@@ -274,7 +274,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             @Override
             public void onAdClosed(MaticooIds maticooIds) {
                 logAndToast("Interstitial", "onAdClosed: " + safeAdId(maticooIds));
-                interstitialAdId = null;
                 handler.post(() -> btnInterstitialShow.setEnabled(false));
             }
 
@@ -293,24 +292,26 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                 logAndToast("Interstitial", "onEndCardShow: " + safeAdId(maticooIds));
             }
         });
-        InterstitialAd.loadAd(INTERSTITIAL_AD_UNIT_ID);
+        interstitialAd.loadAd();
     }
 
     private void showInterstitial() {
-        if (interstitialAdId == null || !InterstitialAd.isReady(interstitialAdId)) {
-            logAndToast("Interstitial", "isReady=false, skip showAd");
+        if (interstitialAd == null || !interstitialAd.isReady()) {
+            logAndToast("Interstitial", "isReady=false, skip show");
             return;
         }
-        InterstitialAd.showAd(interstitialAdId);
+        interstitialAd.show();
     }
 
     private void loadReward() {
         showLoadingPopup();
-        RewardedVideoAd.setAdListener(REWARD_AD_UNIT_ID, new RewardedVideoListener() {
+        if (rewardedVideoAd == null) {
+            rewardedVideoAd = new RewardedVideoAd(REWARD_AD_UNIT_ID);
+        }
+        rewardedVideoAd.setListener(new RewardedVideoListener() {
             @Override
             public void onRewardedVideoAdLoadSuccess(MaticooIds maticooIds) {
                 logAndToast("Rewarded", "onRewardedVideoAdLoadSuccess: " + safeAdId(maticooIds));
-                rewardAdId = maticooIds;
                 handler.post(() -> {
                     hideLoadingPopup();
                     btnRewardShow.setEnabled(true);
@@ -320,7 +321,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             @Override
             public void onRewardedVideoAdLoadFailed(MaticooIds maticooIds, ComponentError componentError) {
                 logAndToast("Rewarded", "onRewardedVideoAdLoadFailed: " + componentError);
-                rewardAdId = null;
                 handler.post(() -> {
                     hideLoadingPopup();
                     btnRewardShow.setEnabled(false);
@@ -336,7 +336,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             @Override
             public void onRewardedVideoAdShowFailed(MaticooIds maticooIds, ComponentError componentError) {
                 logAndToast("Rewarded", "onRewardedVideoAdShowFailed: " + componentError);
-                rewardAdId = null;
                 handler.post(() -> btnRewardShow.setEnabled(false));
             }
 
@@ -363,7 +362,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             @Override
             public void onRewardedVideoAdClosed(MaticooIds maticooIds) {
                 logAndToast("Rewarded", "onRewardedVideoAdClosed: " + safeAdId(maticooIds));
-                rewardAdId = null;
                 handler.post(() -> btnRewardShow.setEnabled(false));
             }
 
@@ -377,15 +375,15 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                 logAndToast("Rewarded", "onRewardedEndCardShow: " + safeAdId(maticooIds));
             }
         });
-        RewardedVideoAd.loadAd(REWARD_AD_UNIT_ID);
+        rewardedVideoAd.loadAd();
     }
 
     private void showReward() {
-        if (rewardAdId == null || !RewardedVideoAd.isReady(rewardAdId)) {
-            logAndToast("Rewarded", "isReady=false, skip showAd");
+        if (rewardedVideoAd == null || !rewardedVideoAd.isReady()) {
+            logAndToast("Rewarded", "isReady=false, skip show");
             return;
         }
-        RewardedVideoAd.showAd(rewardAdId);
+        rewardedVideoAd.show();
     }
 
     private void loadNative() {
@@ -580,9 +578,13 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             nativeLoader.destroy();
             nativeLoader = null;
         }
-        interstitialAdId = null;
-        rewardAdId = null;
-        InterstitialAd.destroy(INTERSTITIAL_AD_UNIT_ID);
-        RewardedVideoAd.destroy(REWARD_AD_UNIT_ID);
+        if (interstitialAd != null) {
+            interstitialAd.destroy();
+            interstitialAd = null;
+        }
+        if (rewardedVideoAd != null) {
+            rewardedVideoAd.destroy();
+            rewardedVideoAd = null;
+        }
     }
 }
